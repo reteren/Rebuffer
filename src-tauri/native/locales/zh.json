@@ -227,5 +227,18 @@
   "dialog.archiveFilter": "Rebuffer 存档",
   "dialog.importTitle": "导入 Rebuffer 数据",
   "notify.storeNearlyFull": "剪贴板存储已使用 {pct}%（{used} / {cap}）。最早的项目将被自动删除。",
-  "notify.storePruned": "剪贴板存储已满：已删除 {count} 个旧项目，释放了 {size}。"
+  "notify.storePruned": "剪贴板存储已满：已删除 {count} 个旧项目，释放了 {size}。",
+  "update.title": "Rebuffer {version} 已发布",
+  "update.current": "当前版本 {version}",
+  "update.install": "更新",
+  "update.later": "稍后",
+  "update.downloading": "正在下载 {pct}%",
+  "update.starting": "正在启动安装程序",
+  "update.failed": "失败：{error}",
+  "update.cancelled": "已取消更新",
+  "settings.checkUpdates": "检查更新",
+  "settings.checkNow": "立即检查",
+  "settings.checking": "正在检查…",
+  "settings.upToDate": "已是最新版本",
+  "settings.checkFailed": "无法检查：{error}"
 }

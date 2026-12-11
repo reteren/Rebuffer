@@ -25,6 +25,7 @@ mod theme;
 mod thumbs;
 mod tray;
 mod ui;
+mod update;
 mod wash;
 
 use std::rc::Rc;
@@ -206,6 +207,8 @@ fn main() {
     if let Some(snapshot) = snapshot {
         if snapshot.window.as_deref() == Some("settings") {
             settings::snapshot(core.clone(), snapshot);
+        } else if snapshot.window.as_deref() == Some("update") {
+            update::snapshot(core.clone(), snapshot);
         } else {
             popup::snapshot(snapshot);
         }
@@ -221,12 +224,23 @@ fn main() {
         }
     };
     let _signal = instance::listen(popup::show);
+    update::start(core.clone(), installed_copy());
 
     tracing::info!("native front end ready");
     if let Err(e) = slint::run_event_loop_until_quit() {
         tracing::error!("event loop ended with an error: {e}");
     }
     tracing::info!("native front end exiting");
+}
+
+/// Whether this is the installed copy. The installer puts uninstall.exe next
+/// to the binary; a build directory never has one. (The file name says
+/// nothing: the development build is rebuffer.exe too.)
+fn installed_copy() -> bool {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|dir| dir.join("uninstall.exe").is_file()))
+        .unwrap_or(false)
 }
 
 /// The Run-key value the WebView build registered itself under, so the native
@@ -238,14 +252,7 @@ const RUN_VALUE: &str = "Rebuffer";
 /// registering its own path would make Windows start a build directory at
 /// every logon.
 fn install_autostart_hook(core: &Core) {
-    // The installer puts uninstall.exe next to the binary; a build directory
-    // never has one. (The file name says nothing: the development build is
-    // rebuffer.exe too.)
-    let installed = std::env::current_exe()
-        .ok()
-        .and_then(|p| p.parent().map(|dir| dir.join("uninstall.exe").is_file()))
-        .unwrap_or(false);
-    if !installed {
+    if !installed_copy() {
         tracing::info!("not an installed copy; leaving autostart alone");
         return;
     }

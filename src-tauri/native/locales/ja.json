@@ -227,5 +227,18 @@
   "dialog.archiveFilter": "Rebuffer アーカイブ",
   "dialog.importTitle": "Rebuffer データをインポート",
   "notify.storeNearlyFull": "クリップボードの保存領域が {pct}% 使用されています（{used} / {cap}）。古い項目から自動的に削除されます。",
-  "notify.storePruned": "クリップボードの保存領域がいっぱいでした。古い項目を {count} 件削除し、{size} を解放しました。"
+  "notify.storePruned": "クリップボードの保存領域がいっぱいでした。古い項目を {count} 件削除し、{size} を解放しました。",
+  "update.title": "Rebuffer {version} が出ました",
+  "update.current": "現在 {version}",
+  "update.install": "更新",
+  "update.later": "後で",
+  "update.downloading": "ダウンロード中 {pct}%",
+  "update.starting": "インストーラーを起動中",
+  "update.failed": "失敗しました: {error}",
+  "update.cancelled": "更新を取り消しました",
+  "settings.checkUpdates": "更新を確認する",
+  "settings.checkNow": "今すぐ確認",
+  "settings.checking": "確認中…",
+  "settings.upToDate": "最新版です",
+  "settings.checkFailed": "確認できませんでした: {error}"
 }

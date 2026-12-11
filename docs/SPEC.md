@@ -307,7 +307,8 @@ Stored as `settings.json` next to the database, hot-reloaded on change, validate
     "closeOnCopy": true,
     "launchOnStartup": true,
     "silentStart": true,
-    "captureEnabled": true
+    "captureEnabled": true,
+    "checkUpdates": true          // look for a newer GitHub release; installing waits for a click
   },
   "appearance": {
     "showAge": true,

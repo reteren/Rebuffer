@@ -227,5 +227,18 @@
   "dialog.archiveFilter": "Rebuffer-Archiv",
   "dialog.importTitle": "Rebuffer-Daten importieren",
   "notify.storeNearlyFull": "Der Zwischenablagespeicher ist zu {pct} % voll ({used} von {cap}). Die ältesten Einträge werden automatisch entfernt.",
-  "notify.storePruned": "Der Zwischenablagespeicher war voll: {count} alte Einträge wurden entfernt, {size} wurden freigegeben."
+  "notify.storePruned": "Der Zwischenablagespeicher war voll: {count} alte Einträge wurden entfernt, {size} wurden freigegeben.",
+  "update.title": "Rebuffer {version} ist da",
+  "update.current": "Installiert: {version}",
+  "update.install": "Aktualisieren",
+  "update.later": "Später",
+  "update.downloading": "Wird geladen: {pct} %",
+  "update.starting": "Installer wird gestartet",
+  "update.failed": "Hat nicht geklappt: {error}",
+  "update.cancelled": "Update abgebrochen",
+  "settings.checkUpdates": "Nach Updates suchen",
+  "settings.checkNow": "Jetzt prüfen",
+  "settings.checking": "Wird geprüft…",
+  "settings.upToDate": "Neueste Version installiert",
+  "settings.checkFailed": "Prüfung fehlgeschlagen: {error}"
 }

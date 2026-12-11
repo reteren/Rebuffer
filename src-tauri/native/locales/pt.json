@@ -227,5 +227,18 @@
   "dialog.archiveFilter": "Arquivo do Rebuffer",
   "dialog.importTitle": "Importar dados do Rebuffer",
   "notify.storeNearlyFull": "O armazenamento da área de transferência está {pct}% cheio ({used} de {cap}). Os itens mais antigos serão removidos automaticamente.",
-  "notify.storePruned": "O armazenamento da área de transferência estava cheio: {count} itens antigos foram removidos, liberando {size}."
+  "notify.storePruned": "O armazenamento da área de transferência estava cheio: {count} itens antigos foram removidos, liberando {size}.",
+  "update.title": "Saiu o Rebuffer {version}",
+  "update.current": "Você tem a {version}",
+  "update.install": "Atualizar",
+  "update.later": "Depois",
+  "update.downloading": "Baixando {pct}%",
+  "update.starting": "Iniciando o instalador",
+  "update.failed": "Não deu certo: {error}",
+  "update.cancelled": "Atualização cancelada",
+  "settings.checkUpdates": "Procurar atualizações",
+  "settings.checkNow": "Verificar agora",
+  "settings.checking": "Verificando…",
+  "settings.upToDate": "Você tem a versão mais recente",
+  "settings.checkFailed": "Não foi possível verificar: {error}"
 }

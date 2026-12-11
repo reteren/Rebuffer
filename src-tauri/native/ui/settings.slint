@@ -18,6 +18,7 @@ export struct SettingsData {
     launch-on-startup: bool,
     silent-start: bool,
     capture-enabled: bool,
+    check-updates: bool,
     auto-paste: bool,
     paste-plain: bool,
     close-on-copy: bool,
@@ -655,6 +656,7 @@ export component SettingsWindow inherits Window {
     in property <string> language-name;
     in property <[AccentPreset]> accents;
     in property <string> version;
+    in property <string> update-status;
     in property <string> error;
     in property <string> progress;
     in property <float> progress-fraction;
@@ -691,6 +693,7 @@ export component SettingsWindow inherits Window {
     callback start-drag();
     callback go-back();
     callback close-window();
+    callback check-updates();
 
     // body { background: var(--window-wash) } over the acrylic.
     Image {
@@ -1717,6 +1720,29 @@ export component SettingsWindow inherits Window {
                     }
                     HintBlock {
                         text: I18n.tr("settings.aboutBody", I18n.revision);
+                    }
+                    Toggle {
+                        text: I18n.tr("settings.checkUpdates", I18n.revision);
+                        checked: root.data.check-updates;
+                        toggled(v) => {
+                            root.set-bool("behavior.checkUpdates", v);
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 12px;
+                        Btn {
+                            text: I18n.tr("settings.checkNow", I18n.revision);
+                            clicked => {
+                                root.check-updates();
+                            }
+                        }
+                        if root.update-status != "": Text {
+                            text: root.update-status;
+                            color: Theme.text-2;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
                     }
                     // Required by the Slint Royalty-free license this build uses.
                     HorizontalLayout {

@@ -23,6 +23,7 @@ parking_lot = "0.12.5"
 rusqlite = { version = "0.40.2", features = ["bundled", "backup", "functions"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
+sha2 = "0.10.9"
 thiserror = "2.0.20"
 tracing = "0.1.44"
 tracing-appender = "0.2.5"

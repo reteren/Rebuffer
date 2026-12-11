@@ -23,6 +23,7 @@ pub mod settings;
 pub mod shell;
 pub mod shellthumb;
 pub mod store;
+pub mod update;
 
 use std::sync::atomic::{AtomicI64, Ordering};
 

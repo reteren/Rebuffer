@@ -212,6 +212,11 @@ pub fn snapshot(core: Rc<Core>, spec: crate::Snapshot) {
 }
 
 /// Settings changed somewhere (this window, the popup, the tray, the file).
+/// The line under "Check now" in the About section.
+fn update_status(text: String) {
+    with(|w| w.ui.set_update_status(text.into()));
+}
+
 pub fn settings_changed() {
     with(|w| w.refresh());
 }
@@ -263,6 +268,7 @@ fn wire(ui: &SettingsWindow) {
         });
     });
     ui.on_close_window(dismiss);
+    ui.on_check_updates(|| crate::update::check_now(update_status));
     ui.on_go_back(|| {
         dismiss();
         // Once the settings are gone, so the popup takes the window that is
@@ -667,6 +673,7 @@ fn data(s: &Settings) -> SettingsData {
         launch_on_startup: s.behavior.launch_on_startup,
         silent_start: s.behavior.silent_start,
         capture_enabled: s.behavior.capture_enabled,
+        check_updates: s.behavior.check_updates,
         auto_paste: s.behavior.auto_paste,
         paste_plain: s.behavior.paste_as_plain_text,
         close_on_copy: s.behavior.close_on_copy,

@@ -227,5 +227,18 @@
   "dialog.archiveFilter": "Rebuffer archive",
   "dialog.importTitle": "Import Rebuffer data",
   "notify.storeNearlyFull": "The clipboard store is {pct}% full ({used} of {cap}). The oldest items will be removed automatically.",
-  "notify.storePruned": "The clipboard store was full: {count} old items were removed to free {size}."
+  "notify.storePruned": "The clipboard store was full: {count} old items were removed to free {size}.",
+  "update.title": "Rebuffer {version} is out",
+  "update.current": "You have {version}",
+  "update.install": "Update",
+  "update.later": "Later",
+  "update.downloading": "Downloading {pct}%",
+  "update.starting": "Starting the installer",
+  "update.failed": "Didn't work: {error}",
+  "update.cancelled": "Update cancelled",
+  "settings.checkUpdates": "Check for updates",
+  "settings.checkNow": "Check now",
+  "settings.checking": "Checking…",
+  "settings.upToDate": "You have the latest version",
+  "settings.checkFailed": "Couldn't check: {error}"
 }

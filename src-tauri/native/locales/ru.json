@@ -227,5 +227,18 @@
   "dialog.archiveFilter": "Архив Rebuffer",
   "dialog.importTitle": "Импорт данных Rebuffer",
   "notify.storeNearlyFull": "Хранилище буфера обмена заполнено на {pct}% ({used} из {cap}). Самые старые записи будут удалены автоматически.",
-  "notify.storePruned": "Хранилище буфера обмена было заполнено: удалено старых записей: {count}, освобождено {size}."
+  "notify.storePruned": "Хранилище буфера обмена было заполнено: удалено старых записей: {count}, освобождено {size}.",
+  "update.title": "Вышел Rebuffer {version}",
+  "update.current": "У вас {version}",
+  "update.install": "Обновить",
+  "update.later": "Позже",
+  "update.downloading": "Загрузка {pct}%",
+  "update.starting": "Запуск установщика",
+  "update.failed": "Не получилось: {error}",
+  "update.cancelled": "Обновление отменено",
+  "settings.checkUpdates": "Проверять обновления",
+  "settings.checkNow": "Проверить сейчас",
+  "settings.checking": "Проверяю…",
+  "settings.upToDate": "У вас последняя версия",
+  "settings.checkFailed": "Не удалось проверить: {error}"
 }

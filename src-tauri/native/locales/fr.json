@@ -227,5 +227,18 @@
   "dialog.archiveFilter": "Archive Rebuffer",
   "dialog.importTitle": "Importer les données de Rebuffer",
   "notify.storeNearlyFull": "Le stockage du presse-papiers est plein à {pct} % ({used} sur {cap}). Les éléments les plus anciens seront supprimés automatiquement.",
-  "notify.storePruned": "Le stockage du presse-papiers était plein : {count} anciens éléments ont été supprimés, {size} libérés."
+  "notify.storePruned": "Le stockage du presse-papiers était plein : {count} anciens éléments ont été supprimés, {size} libérés.",
+  "update.title": "Rebuffer {version} est sorti",
+  "update.current": "Vous avez la {version}",
+  "update.install": "Mettre à jour",
+  "update.later": "Plus tard",
+  "update.downloading": "Téléchargement {pct} %",
+  "update.starting": "Lancement de l'installateur",
+  "update.failed": "Échec : {error}",
+  "update.cancelled": "Mise à jour annulée",
+  "settings.checkUpdates": "Rechercher les mises à jour",
+  "settings.checkNow": "Vérifier",
+  "settings.checking": "Vérification…",
+  "settings.upToDate": "Vous avez la dernière version",
+  "settings.checkFailed": "Vérification impossible : {error}"
 }

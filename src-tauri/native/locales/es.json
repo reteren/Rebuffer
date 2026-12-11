@@ -227,5 +227,18 @@
   "dialog.archiveFilter": "Archivo de Rebuffer",
   "dialog.importTitle": "Importar datos de Rebuffer",
   "notify.storeNearlyFull": "El almacén del portapapeles está al {pct} % ({used} de {cap}). Los elementos más antiguos se eliminarán automáticamente.",
-  "notify.storePruned": "El almacén del portapapeles estaba lleno: se eliminaron {count} elementos antiguos y se liberaron {size}."
+  "notify.storePruned": "El almacén del portapapeles estaba lleno: se eliminaron {count} elementos antiguos y se liberaron {size}.",
+  "update.title": "Ya está Rebuffer {version}",
+  "update.current": "Tiene la {version}",
+  "update.install": "Actualizar",
+  "update.later": "Más tarde",
+  "update.downloading": "Descargando {pct} %",
+  "update.starting": "Iniciando el instalador",
+  "update.failed": "No funcionó: {error}",
+  "update.cancelled": "Actualización cancelada",
+  "settings.checkUpdates": "Buscar actualizaciones",
+  "settings.checkNow": "Comprobar ahora",
+  "settings.checking": "Comprobando…",
+  "settings.upToDate": "Tiene la última versión",
+  "settings.checkFailed": "No se pudo comprobar: {error}"
 }

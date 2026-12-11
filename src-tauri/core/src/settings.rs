@@ -95,6 +95,9 @@ pub struct BehaviorSettings {
     pub launch_on_startup: bool,
     pub silent_start: bool,
     pub capture_enabled: bool,
+    /// Look for a newer release on GitHub at startup and every few hours, and
+    /// offer it. Installing always waits for the user's click.
+    pub check_updates: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -206,6 +209,7 @@ impl Default for BehaviorSettings {
             launch_on_startup: true,
             silent_start: true,
             capture_enabled: true,
+            check_updates: true,
         }
     }
 }
@@ -390,6 +394,7 @@ fn sanitize_json(v: &mut Value) {
             "launchOnStartup",
             "silentStart",
             "captureEnabled",
+            "checkUpdates",
         ] {
             require_bool(o, key);
         }

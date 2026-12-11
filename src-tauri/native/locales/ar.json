@@ -227,5 +227,18 @@
   "dialog.archiveFilter": "أرشيف Rebuffer",
   "dialog.importTitle": "استيراد بيانات Rebuffer",
   "notify.storeNearlyFull": "مخزن الحافظة ممتلئ بنسبة {pct}% ({used} من {cap}). ستُحذف أقدم العناصر تلقائيًا.",
-  "notify.storePruned": "كان مخزن الحافظة ممتلئًا: حُذف {count} من العناصر القديمة وتم تحرير {size}."
+  "notify.storePruned": "كان مخزن الحافظة ممتلئًا: حُذف {count} من العناصر القديمة وتم تحرير {size}.",
+  "update.title": "صدر Rebuffer {version}",
+  "update.current": "لديك {version}",
+  "update.install": "تحديث",
+  "update.later": "لاحقًا",
+  "update.downloading": "جارٍ التنزيل {pct}%",
+  "update.starting": "جارٍ تشغيل المثبّت",
+  "update.failed": "لم ينجح: {error}",
+  "update.cancelled": "أُلغي التحديث",
+  "settings.checkUpdates": "البحث عن تحديثات",
+  "settings.checkNow": "تحقق الآن",
+  "settings.checking": "جارٍ التحقق…",
+  "settings.upToDate": "لديك أحدث إصدار",
+  "settings.checkFailed": "تعذّر التحقق: {error}"
 }
