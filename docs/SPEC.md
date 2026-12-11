@@ -320,7 +320,8 @@ Stored as `settings.json` next to the database, hot-reloaded on change, validate
   },
   "privacy": {
     "respectClipboardFlags": true,
-    "blockedProcesses": ["keepass.exe", "keepassxc.exe", "1password.exe", "bitwarden.exe"]
+    "blockedProcesses": ["keepass.exe", "keepassxc.exe", "1password.exe", "bitwarden.exe"],
+    "hideFromCapture": false      // leave Rebuffer's windows out of screenshots and recordings
   }
 }
 ```

@@ -177,6 +177,8 @@
   "settings.respectFlagsHint": "Passwortmanager und andere Apps können Kopien markieren, damit Verlaufstools sie überspringen. Andernfalls wird der Speicher zu einem Klartext-Passwortprotokoll.",
   "settings.linkPreviews": "Ziel kopierter Links ermitteln",
   "settings.linkPreviewsHint": "Bei einem kopierten YouTube-Link werden der echte Videotitel und das Vorschaubild statt einer bloßen youtube.com-Adresse ermittelt. Das geschieht einmal beim Erfassen des Links; das Ergebnis wird gespeichert, sodass später beim Öffnen des Fensters niemand kontaktiert wird. Beim Einschalten werden auch bereits gespeicherte YouTube-Links geprüft. Sonst wird nichts abgefragt: Nur youtube.com, youtu.be und youtube-nocookie.com werden kontaktiert, und zwar ausschließlich mit dem Link selbst.",
+  "settings.hideFromCapture": "Rebuffer bei Bildschirmaufnahmen ausblenden",
+  "settings.hideFromCaptureHint": "Bittet Windows, die Fenster von Rebuffer aus Screenshots und Bildschirmaufnahmen ganz herauszulassen: Dort fehlen sie, Sie sehen sie wie gewohnt. Erfordert Windows 10 Version 2004 oder neuer.",
   "settings.blockedProcesses": "Blockierte Prozesse",
   "settings.blockedHint": "Kopien werden ignoriert, wenn einer dieser Prozesse im Vordergrund läuft.",
   "settings.processPlaceholder": "process.exe",

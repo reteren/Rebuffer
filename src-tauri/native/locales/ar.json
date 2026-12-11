@@ -177,6 +177,8 @@
   "settings.respectFlagsHint": "تضع تطبيقات مثل مديري كلمات المرور علامة على ما تنسخه لتتجاوزه أدوات السجل. وبدون ذلك يتحول المخزن إلى سجل كلمات مرور بنص صريح.",
   "settings.linkPreviews": "ابحث عمّا يشير إليه الرابط المنسوخ",
   "settings.linkPreviewsHint": "يحصل رابط YouTube المنسوخ على اسم الفيديو الحقيقي وصورته المصغّرة بدلًا من youtube.com مجردًا. ويحدث البحث مرة واحدة عند التقاط الرابط، وتُحفظ النتيجة، فلا يتصل فتح النافذة لاحقًا بأحد. وتشغيل هذا الخيار يبحث أيضًا عن روابط YouTube الموجودة في سجلك. ولا يُبحث عن أي شيء آخر: لا يُتصل إلا بـ youtube.com و youtu.be و youtube-nocookie.com، وبالرابط وحده.",
+  "settings.hideFromCapture": "إخفاء Rebuffer عن التقاط الشاشة",
+  "settings.hideFromCaptureHint": "يطلب من Windows استبعاد نوافذ Rebuffer من لقطات الشاشة وتسجيلاتها تمامًا: لا تظهر فيها، وتراها أنت كالمعتاد. يتطلب Windows 10 الإصدار 2004 أو أحدث.",
   "settings.blockedProcesses": "العمليات المحظورة",
   "settings.blockedHint": "تُتجاهل النسخ التي تتم بينما إحدى هذه العمليات في المقدمة.",
   "settings.processPlaceholder": "process.exe",

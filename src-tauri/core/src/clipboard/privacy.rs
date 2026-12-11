@@ -250,6 +250,7 @@ mod tests {
                 "protonpass.exe".into(),
             ],
             link_previews: false,
+            hide_from_capture: false,
         }
     }
 
@@ -358,6 +359,7 @@ mod tests {
                 "  KeePassXC.EXE  ".into(),
             ],
             link_previews: false,
+            hide_from_capture: false,
         };
 
         assert!(should_skip(&flags, Some("1password.exe"), &settings));

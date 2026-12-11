@@ -87,7 +87,7 @@ impl Reveal {
     }
 }
 
-fn hwnd(window: &slint::Window) -> Option<isize> {
+pub(crate) fn hwnd(window: &slint::Window) -> Option<isize> {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     let handle = window.window_handle();
     match handle.window_handle().ok()?.as_raw() {

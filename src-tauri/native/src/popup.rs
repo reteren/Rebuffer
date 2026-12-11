@@ -641,6 +641,9 @@ impl Popup {
         if !shown {
             return;
         }
+        // The first show is the one that creates the window handle.
+        let hide = settings.privacy.hide_from_capture;
+        crate::theme::when_created(&self.ui, move |ui| crate::shield::apply(ui.window(), hide));
         crate::theme::frame(&self.ui, self.ui.global::<Theme>().get_light());
         // Showing applies the size winit kept for the hidden window; put the
         // placed one back if that differs.
@@ -720,6 +723,7 @@ impl Popup {
             .set_reduce_motion(s.appearance.reduce_motion);
         crate::i18n::apply(&self.ui, &s.appearance.language);
         self.ui.set_drag_bar(s.window.drag_bar);
+        crate::shield::apply(self.ui.window(), s.privacy.hide_from_capture);
 
         let layout = self.ui.global::<Layout>();
         let (show_label, label_size) = match s.appearance.format_label_size.as_str() {

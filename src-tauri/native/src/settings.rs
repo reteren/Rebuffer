@@ -112,7 +112,9 @@ pub fn open(core: Rc<Core>) {
     );
     // Centred on the monitor it opens on, like the WebView window's
     // `.center()`. It stays off the taskbar, as that one did.
-    crate::theme::when_created(&window.ui, |ui| {
+    let hide = window.core.settings.get().privacy.hide_from_capture;
+    crate::theme::when_created(&window.ui, move |ui| {
+        crate::shield::apply(ui.window(), hide);
         ui.window().with_winit_window(|w| {
             if let Some(m) = w.current_monitor() {
                 let (mp, ms, ws) = (m.position(), m.size(), w.outer_size());
@@ -568,6 +570,7 @@ impl Window {
             .set_reduce_motion(s.appearance.reduce_motion);
         crate::i18n::apply(&self.ui, &s.appearance.language);
         self.ui.set_data(data(&s));
+        crate::shield::apply(self.ui.window(), s.privacy.hide_from_capture);
         let lang = &s.appearance.language;
         self.ui.set_language_name(if lang == "system" {
             tr("settings.languageSystem").into()
@@ -705,6 +708,7 @@ fn data(s: &Settings) -> SettingsData {
         effective_accent,
         respect_flags: s.privacy.respect_clipboard_flags,
         link_previews: s.privacy.link_previews,
+        hide_from_capture: s.privacy.hide_from_capture,
         blocked: ModelRc::new(VecModel::from(
             s.privacy
                 .blocked_processes

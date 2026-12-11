@@ -46,6 +46,7 @@ export struct SettingsData {
     effective-accent: color,
     respect-flags: bool,
     link-previews: bool,
+    hide-from-capture: bool,
     blocked: [string],
 }
 
@@ -1497,6 +1498,16 @@ export component SettingsWindow inherits Window {
                     }
                     HintBlock {
                         text: I18n.tr("settings.linkPreviewsHint", I18n.revision);
+                    }
+                    Toggle {
+                        text: I18n.tr("settings.hideFromCapture", I18n.revision);
+                        checked: root.data.hide-from-capture;
+                        toggled(v) => {
+                            root.set-bool("privacy.hideFromCapture", v);
+                        }
+                    }
+                    HintBlock {
+                        text: I18n.tr("settings.hideFromCaptureHint", I18n.revision);
                     }
                     Field {
                         title: I18n.tr("settings.blockedProcesses", I18n.revision);

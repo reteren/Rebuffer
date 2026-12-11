@@ -20,6 +20,7 @@ mod notify;
 mod popup;
 mod reveal;
 mod settings;
+mod shield;
 mod theme;
 mod thumbs;
 mod tray;

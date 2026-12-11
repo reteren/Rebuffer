@@ -177,6 +177,8 @@
   "settings.respectFlagsHint": "Apps like password managers mark their copies so history tools skip them. Without this, the store becomes a plaintext password log.",
   "settings.linkPreviews": "Look up what a copied link points at",
   "settings.linkPreviewsHint": "A copied YouTube link gets the video's real name and its thumbnail instead of a bare youtube.com. The lookup happens once, when the link is captured, and the result is stored, so opening the window later contacts nobody. Switching this on also looks up the YouTube links already in your history. Nothing else is looked up: only youtube.com, youtu.be and youtube-nocookie.com are ever contacted, and only with the link itself.",
+  "settings.hideFromCapture": "Hide Rebuffer from screen capture",
+  "settings.hideFromCaptureHint": "Asks Windows to leave Rebuffer's windows out of screenshots and screen recordings altogether: they are missing from the picture, while you see them as usual. Needs Windows 10 version 2004 or later.",
   "settings.blockedProcesses": "Blocked processes",
   "settings.blockedHint": "Copies made while one of these processes is in the foreground are ignored.",
   "settings.processPlaceholder": "process.exe",

@@ -132,6 +132,12 @@ pub struct PrivacySettings {
     /// the owner's decision, and still filed under privacy: it is the only
     /// thing in the app that sends anything anywhere.
     pub link_previews: bool,
+    /// Asks Windows to leave Rebuffer's windows out of screenshots and screen
+    /// recordings (`WDA_EXCLUDEFROMCAPTURE`): the user sees them as usual, a
+    /// capture does not see them at all. Windows hands the screen and a
+    /// capture the same frame otherwise, so this is the only way to show the
+    /// history to the user and not to a recording.
+    pub hide_from_capture: bool,
 }
 
 impl Default for Settings {
@@ -233,6 +239,7 @@ impl Default for PrivacySettings {
                 "protonpass.exe".into(),
             ],
             link_previews: true,
+            hide_from_capture: false,
         }
     }
 }
@@ -418,6 +425,7 @@ fn sanitize_json(v: &mut Value) {
     sanitize_section(root, "privacy", |o| {
         require_bool(o, "respectClipboardFlags");
         require_bool(o, "linkPreviews");
+        require_bool(o, "hideFromCapture");
         match o.get_mut("blockedProcesses") {
             Some(Value::Array(items)) => items.retain(Value::is_string),
             _ => {
@@ -1188,6 +1196,16 @@ mod tests {
             let v = sanitized(json!({ "appearance": { "accent": hex } }));
             assert_eq!(as_settings(v).appearance.accent, hex);
         }
+    }
+
+    #[test]
+    fn hide_from_capture_is_off_by_default_and_survives_a_bad_type() {
+        let s = as_settings(sanitized(json!({})));
+        assert!(!s.privacy.hide_from_capture);
+        let v = sanitized(json!({ "privacy": { "hideFromCapture": true } }));
+        assert!(as_settings(v).privacy.hide_from_capture);
+        let v = sanitized(json!({ "privacy": { "hideFromCapture": "yes" } }));
+        assert!(!as_settings(v).privacy.hide_from_capture);
     }
 
     #[test]
