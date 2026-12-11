@@ -765,6 +765,58 @@ fn is_modifier(text: &str) -> bool {
 mod tests {
     use super::*;
 
+    /// Renders one section with the software renderer, without a running
+    /// app: `REBUFFER_RENDER=<png> REBUFFER_SECTION=3 [REBUFFER_LANG=ru]
+    /// cargo test -p rebuffer render_settings_section -- --ignored`. Run it
+    /// alone: Slint takes one platform per process.
+    #[test]
+    #[ignore]
+    fn render_settings_section() {
+        use slint::platform::software_renderer::{
+            MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType,
+        };
+        use slint::platform::{Platform, WindowAdapter};
+
+        struct Offscreen(Rc<MinimalSoftwareWindow>);
+        impl Platform for Offscreen {
+            fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+                Ok(self.0.clone())
+            }
+        }
+
+        let path = std::env::var("REBUFFER_RENDER").expect("REBUFFER_RENDER=<png>");
+        let lang = std::env::var("REBUFFER_LANG").unwrap_or_else(|_| "en".into());
+        let section: i32 = std::env::var("REBUFFER_SECTION")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(0);
+        let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
+
+        let ui = SettingsWindow::new().unwrap();
+        crate::theme::apply(&ui, "darkblue", "");
+        crate::i18n::apply(&ui, &lang);
+        ui.set_data(data(&Settings::default()));
+        ui.set_version(tr_with("settings.version", &[("version", "1.3.9")]).into());
+        ui.set_section(section);
+        ui.show().unwrap();
+        let (w, h) = (960u32, 1400u32);
+        window.set_size(slint::PhysicalSize::new(w, h));
+        let mut buf = vec![PremultipliedRgbaColor::default(); (w * h) as usize];
+        window.request_redraw();
+        window.draw_if_needed(|r| {
+            r.render(&mut buf, w as usize);
+        });
+        let bytes: Vec<u8> = buf
+            .iter()
+            .flat_map(|p| [p.red, p.green, p.blue, 255])
+            .collect();
+        image::RgbaImage::from_raw(w, h, bytes)
+            .unwrap()
+            .save(&path)
+            .unwrap();
+    }
+
     #[test]
     fn keys_map_to_chord_names() {
         assert_eq!(chord_key("v").as_deref(), Some("V"));
