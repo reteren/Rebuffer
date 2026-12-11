@@ -570,7 +570,6 @@ impl Window {
             .set_reduce_motion(s.appearance.reduce_motion);
         crate::i18n::apply(&self.ui, &s.appearance.language);
         self.ui.set_data(data(&s));
-        crate::shield::apply(self.ui.window(), s.privacy.hide_from_capture);
         let lang = &s.appearance.language;
         self.ui.set_language_name(if lang == "system" {
             tr("settings.languageSystem").into()

@@ -178,7 +178,7 @@
   "settings.linkPreviews": "コピーしたリンクの内容を調べる",
   "settings.linkPreviewsHint": "YouTube のリンクをコピーすると、youtube.com の URL だけでなく動画の正式な名前とサムネイルを表示します。調査はリンクの記録時に一度だけ行われ、結果も保存されるため、後でウィンドウを開いても外部へ接続しません。有効にすると履歴にある YouTube リンクも調べます。それ以外は調べません。接続するのは youtube.com、youtu.be、youtube-nocookie.com のみで、送信するのもリンク自体だけです。",
   "settings.hideFromCapture": "画面キャプチャから Rebuffer を隠す",
-  "settings.hideFromCaptureHint": "Rebuffer のウィンドウをスクリーンショットと画面録画から完全に除外するよう Windows に求めます。録画には写らず、あなたには通常どおり見えます。Windows 10 バージョン 2004 以降が必要です。",
+  "settings.hideFromCaptureHint": "Rebuffer のウィンドウをスクリーンショットと画面録画から完全に除外するよう Windows に求めます。録画には写らず、あなたには通常どおり見えます。Windows 10 バージョン 2004 以降が必要です。 このウィンドウは次に開いたときから隠されます。",
   "settings.blockedProcesses": "ブロックするプロセス",
   "settings.blockedHint": "これらのプロセスが前面にある間のコピーは無視されます。",
   "settings.processPlaceholder": "process.exe",

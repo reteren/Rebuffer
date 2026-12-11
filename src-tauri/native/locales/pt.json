@@ -178,7 +178,7 @@
   "settings.linkPreviews": "Consultar o destino de uma ligação copiada",
   "settings.linkPreviewsHint": "Uma ligação do YouTube copiada passa a mostrar o nome verdadeiro do vídeo e a respetiva miniatura, em vez de apenas youtube.com. A consulta é feita uma vez, quando a ligação é capturada, e o resultado fica guardado; por isso, abrir a janela mais tarde não contacta nenhum serviço. Ativar esta opção também consulta as ligações do YouTube que já estão no histórico. Não é consultado mais nada: só são contactados youtube.com, youtu.be e youtube-nocookie.com, e apenas com a própria ligação.",
   "settings.hideFromCapture": "Ocultar o Rebuffer nas capturas de tela",
-  "settings.hideFromCaptureHint": "Pede ao Windows que deixe as janelas do Rebuffer fora das capturas e gravações de tela: elas não aparecem nelas, e você as vê normalmente. Requer o Windows 10 versão 2004 ou posterior.",
+  "settings.hideFromCaptureHint": "Pede ao Windows que deixe as janelas do Rebuffer fora das capturas e gravações de tela: elas não aparecem nelas, e você as vê normalmente. Requer o Windows 10 versão 2004 ou posterior. Esta janela passa a ser ocultada a partir da próxima vez que for aberta.",
   "settings.blockedProcesses": "Processos bloqueados",
   "settings.blockedHint": "As cópias feitas enquanto um destes processos está em primeiro plano são ignoradas.",
   "settings.processPlaceholder": "process.exe",

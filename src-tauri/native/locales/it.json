@@ -178,7 +178,7 @@
   "settings.linkPreviews": "Scopri dove porta un link copiato",
   "settings.linkPreviewsHint": "Un link di YouTube copiato mostra il vero nome del video e la sua miniatura invece del solo youtube.com. La ricerca avviene una volta, quando il link viene acquisito, e il risultato viene salvato: aprire la finestra in seguito non contatta nessuno. Attivando questa opzione vengono cercati anche i link di YouTube già presenti nella cronologia. Non viene cercato altro: vengono contattati solo youtube.com, youtu.be e youtube-nocookie.com, e solo con il link stesso.",
   "settings.hideFromCapture": "Nascondi Rebuffer nelle catture dello schermo",
-  "settings.hideFromCaptureHint": "Chiede a Windows di escludere le finestre di Rebuffer da screenshot e registrazioni dello schermo: lì non compaiono, mentre tu le vedi come sempre. Richiede Windows 10 versione 2004 o successiva.",
+  "settings.hideFromCaptureHint": "Chiede a Windows di escludere le finestre di Rebuffer da screenshot e registrazioni dello schermo: lì non compaiono, mentre tu le vedi come sempre. Richiede Windows 10 versione 2004 o successiva. Questa finestra viene nascosta dalla prossima apertura.",
   "settings.blockedProcesses": "Processi bloccati",
   "settings.blockedHint": "Le copie effettuate mentre uno di questi processi è in primo piano vengono ignorate.",
   "settings.processPlaceholder": "process.exe",

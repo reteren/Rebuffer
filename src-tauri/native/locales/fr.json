@@ -178,7 +178,7 @@
   "settings.linkPreviews": "Identifier la destination des liens copiés",
   "settings.linkPreviewsHint": "Un lien YouTube copié reçoit le vrai titre de la vidéo et sa vignette, plutôt qu’une simple adresse youtube.com. La recherche a lieu une seule fois, à la capture du lien, puis le résultat est enregistré : ouvrir la fenêtre plus tard ne contacte personne. L’activation recherche aussi les liens YouTube déjà présents dans l’historique. Rien d’autre n’est recherché : seuls youtube.com, youtu.be et youtube-nocookie.com sont contactés, uniquement avec le lien lui-même.",
   "settings.hideFromCapture": "Masquer Rebuffer des captures d'écran",
-  "settings.hideFromCaptureHint": "Demande à Windows d'exclure les fenêtres de Rebuffer des captures et enregistrements d'écran : elles en sont absentes, et vous les voyez normalement. Nécessite Windows 10 version 2004 ou ultérieure.",
+  "settings.hideFromCaptureHint": "Demande à Windows d'exclure les fenêtres de Rebuffer des captures et enregistrements d'écran : elles en sont absentes, et vous les voyez normalement. Nécessite Windows 10 version 2004 ou ultérieure. Cette fenêtre est masquée à partir de sa prochaine ouverture.",
   "settings.blockedProcesses": "Processus bloqués",
   "settings.blockedHint": "Les copies sont ignorées si l’un de ces processus est au premier plan.",
   "settings.processPlaceholder": "process.exe",

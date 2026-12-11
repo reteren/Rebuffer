@@ -723,7 +723,11 @@ impl Popup {
             .set_reduce_motion(s.appearance.reduce_motion);
         crate::i18n::apply(&self.ui, &s.appearance.language);
         self.ui.set_drag_bar(s.window.drag_bar);
-        crate::shield::apply(self.ui.window(), s.privacy.hide_from_capture);
+        // Not under the user's eyes: see `shield`. A visible popup picks the
+        // change up on its next show.
+        if !self.visible.get() {
+            crate::shield::apply(self.ui.window(), s.privacy.hide_from_capture);
+        }
 
         let layout = self.ui.global::<Layout>();
         let (show_label, label_size) = match s.appearance.format_label_size.as_str() {

@@ -178,7 +178,7 @@
   "settings.linkPreviews": "查询复制的链接指向什么内容",
   "settings.linkPreviewsHint": "复制 YouTube 链接时，会显示视频的真实名称和缩略图，而不只是一个 youtube.com 地址。查询只在捕获链接时进行一次，结果会保存下来，因此之后打开窗口不会联系任何网站。开启此项还会查询历史记录中已有的 YouTube 链接。除此之外不会查询其他内容：只会联系 youtube.com、youtu.be 和 youtube-nocookie.com，而且只发送链接本身。",
   "settings.hideFromCapture": "在截图和录屏中隐藏 Rebuffer",
-  "settings.hideFromCaptureHint": "请求 Windows 在截图和录屏中完全排除 Rebuffer 的窗口：画面中没有它们，而您照常可见。需要 Windows 10 版本 2004 或更高版本。",
+  "settings.hideFromCaptureHint": "请求 Windows 在截图和录屏中完全排除 Rebuffer 的窗口：画面中没有它们，而您照常可见。需要 Windows 10 版本 2004 或更高版本。 本窗口从下次打开时起隐藏。",
   "settings.blockedProcesses": "屏蔽的进程",
   "settings.blockedHint": "这些进程处于前台时进行的复制会被忽略。",
   "settings.processPlaceholder": "process.exe",
