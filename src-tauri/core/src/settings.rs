@@ -605,6 +605,19 @@ fn write_atomic(path: &Path, settings: &Settings) -> AppResult<Option<SystemTime
     Ok(file_mtime(path))
 }
 
+/// Parses `settings.json` bytes, skipping a UTF-8 byte order mark first.
+///
+/// Notepad and PowerShell's `Set-Content -Encoding UTF8` write one, and
+/// serde_json rejects it, which used to drop every setting to its default.
+pub fn parse_json(bytes: &[u8]) -> serde_json::Result<Value> {
+    serde_json::from_slice(strip_bom(bytes))
+}
+
+/// The bytes without a leading UTF-8 byte order mark.
+pub fn strip_bom(bytes: &[u8]) -> &[u8] {
+    bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes)
+}
+
 impl SettingsStore {
     /// Reads `settings.json`, falling back to defaults for anything missing or
     /// out of range, and starts watching the file for external edits.
@@ -614,7 +627,7 @@ impl SettingsStore {
     /// used in memory but the file is left untouched until the next `patch`.
     pub fn load(path: &Path) -> AppResult<SettingsStore> {
         let (settings, mtime) = match fs::read(path) {
-            Ok(bytes) => match serde_json::from_slice::<Value>(&bytes) {
+            Ok(bytes) => match parse_json(&bytes) {
                 Ok(mut value) => {
                     sanitize_json(&mut value);
                     match serde_json::from_value::<Settings>(value) {
@@ -670,7 +683,7 @@ impl SettingsStore {
             // runs on the event-loop thread on each popup show.
             let reloaded = fs::read(&watch_path)
                 .ok()
-                .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+                .and_then(|bytes| parse_json(&bytes).ok())
                 .and_then(|mut value| {
                     sanitize_json(&mut value);
                     serde_json::from_value::<Settings>(value).ok()
@@ -797,9 +810,7 @@ pub fn apply_autostart(behavior: &BehaviorSettings) {
 /// need the startup state before the store is managed (the tray installer).
 pub fn peek_behavior() -> BehaviorSettings {
     let path = default_store_root().join("settings.json");
-    let value = fs::read(&path)
-        .ok()
-        .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+    let value = fs::read(&path).ok().and_then(|b| parse_json(&b).ok());
     let Some(mut value) = value else {
         return BehaviorSettings::default();
     };
@@ -1442,6 +1453,29 @@ mod tests {
         let store = SettingsStore::load(&path).expect("load");
         assert_eq!(store.get().storage.retention_days, 30);
         assert!(path.exists(), "defaults must be materialized");
+    }
+
+    #[test]
+    fn a_byte_order_mark_does_not_reset_the_file() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("settings.json");
+        let defaults = Settings::default();
+        let mut body = b"\xEF\xBB\xBF".to_vec();
+        body.extend_from_slice(
+            format!(
+                r#"{{"behavior":{{"autoPaste":{}}},"storage":{{"retentionDays":7}}}}"#,
+                !defaults.behavior.auto_paste
+            )
+            .as_bytes(),
+        );
+        fs::write(&path, &body).expect("write");
+        let store = SettingsStore::load(&path).expect("load");
+        assert_eq!(store.get().storage.retention_days, 7);
+        assert_eq!(
+            store.get().behavior.auto_paste,
+            !defaults.behavior.auto_paste
+        );
+        assert_eq!(fs::read(&path).expect("read"), body, "file left untouched");
     }
 
     #[test]

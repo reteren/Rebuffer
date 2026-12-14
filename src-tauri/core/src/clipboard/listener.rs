@@ -107,7 +107,9 @@ impl ListenerContext {
         let settings_path = self.store.root().join("settings.json");
         if settings_path.exists() {
             if let Ok(content) = std::fs::read_to_string(&settings_path) {
-                if let Ok(s) = serde_json::from_str::<Settings>(&content) {
+                if let Ok(s) =
+                    serde_json::from_str::<Settings>(content.trim_start_matches('\u{feff}'))
+                {
                     return s.privacy;
                 }
             }
@@ -119,7 +121,9 @@ impl ListenerContext {
         let settings_path = self.store.root().join("settings.json");
         if settings_path.exists() {
             if let Ok(content) = std::fs::read_to_string(&settings_path) {
-                if let Ok(s) = serde_json::from_str::<Settings>(&content) {
+                if let Ok(s) =
+                    serde_json::from_str::<Settings>(content.trim_start_matches('\u{feff}'))
+                {
                     return s.storage.max_item_bytes;
                 }
             }
