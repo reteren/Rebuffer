@@ -149,6 +149,10 @@ component Card inherits Rectangle {
     callback drag(int);
 
     property <bool> dragging: false;
+    // A badge rides the top edge (age at the left; pin, missing at the
+    // right). It is 20px tall at y 6, so a text panel starts its first line
+    // under it instead of at the panel's own 9px inset.
+    property <bool> top-badges: (Layout.show-age && data.age != "") || data.pinned || data.missing;
 
     width: Layout.tile-w;
     height: Layout.tile-h;
@@ -304,9 +308,9 @@ component Card inherits Rectangle {
             clip: true;
             Text {
                 x: 10px;
-                y: 9px;
+                y: root.top-badges ? 21px : 9px;
                 width: parent.width - 20px;
-                height: min(parent.height - 18px, Layout.text-size * 1.44 * 7 + 1px);
+                height: min(parent.height - self.y - 9px, Layout.text-size * 1.44 * 7 + 1px);
                 // line-height 1.42; the font's own line is about 1.31em.
                 line-height-factor: 1.08;
                 text: root.data.text;
