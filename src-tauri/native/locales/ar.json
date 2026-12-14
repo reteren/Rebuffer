@@ -112,6 +112,8 @@
   "settings.autoPasteHint": "يضغط Ctrl+V في التطبيق الذي جئت منه. التطبيقات العاملة كمسؤول تمنع ذلك، فالصق فيها يدويًا.",
   "settings.pastePlain": "اللصق كنص عادي افتراضيًا",
   "settings.closeOnCopy": "إغلاق النافذة بعد النسخ",
+  "settings.closeAfterDrag": "إغلاق النافذة بعد السحب",
+  "settings.closeAfterDragHint": "اسحب أي بطاقة إلى نافذة أخرى: الملفات والصور تُسحب كملفات، والنصوص كنص.",
   "settings.storeLocation": "موقع المخزن",
   "settings.storeDefault": "الافتراضي: %APPDATA%\\Rebuffer",
   "settings.change": "تغيير…",

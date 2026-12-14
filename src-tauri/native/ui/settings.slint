@@ -22,6 +22,7 @@ export struct SettingsData {
     auto-paste: bool,
     paste-plain: bool,
     close-on-copy: bool,
+    close-after-drag: bool,
     store-path: string,
     retention-days: string,
     temp-days: string,
@@ -931,6 +932,14 @@ export component SettingsWindow inherits Window {
                         checked: root.data.close-on-copy;
                         toggled(v) => {
                             root.set-bool("behavior.closeOnCopy", v);
+                        }
+                    }
+                    Toggle {
+                        text: I18n.tr("settings.closeAfterDrag", I18n.revision);
+                        hint: I18n.tr("settings.closeAfterDragHint", I18n.revision);
+                        checked: root.data.close-after-drag;
+                        toggled(v) => {
+                            root.set-bool("behavior.closeAfterDrag", v);
                         }
                     }
                 }

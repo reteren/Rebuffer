@@ -112,6 +112,8 @@
   "settings.autoPasteHint": "Нажимает Ctrl+V в окне, из которого вы пришли. Программы, запущенные от администратора, это блокируют, там вставляйте вручную.",
   "settings.pastePlain": "По умолчанию вставлять обычный текст",
   "settings.closeOnCopy": "Закрывать окно после копирования",
+  "settings.closeAfterDrag": "Закрывать окно после перетаскивания",
+  "settings.closeAfterDragHint": "Карточку можно перетащить в другое окно: файлы и картинки уходят файлами, текст текстом.",
   "settings.storeLocation": "Расположение хранилища",
   "settings.storeDefault": "По умолчанию: %APPDATA%\\Rebuffer",
   "settings.change": "Изменить…",

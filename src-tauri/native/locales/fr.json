@@ -112,6 +112,8 @@
   "settings.autoPasteHint": "Appuie sur Ctrl+V dans l'application d'où vous venez. Les applications lancées en administrateur le bloquent, collez-y à la main.",
   "settings.pastePlain": "Coller en texte brut par défaut",
   "settings.closeOnCopy": "Fermer la fenêtre après la copie",
+  "settings.closeAfterDrag": "Fermer la fenêtre après un glisser-déposer",
+  "settings.closeAfterDragHint": "Glissez une carte dans une autre fenêtre : fichiers et images partent en fichiers, le texte en texte.",
   "settings.storeLocation": "Emplacement du stockage",
   "settings.storeDefault": "Par défaut : %APPDATA%\\Rebuffer",
   "settings.change": "Modifier…",

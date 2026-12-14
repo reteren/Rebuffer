@@ -112,6 +112,8 @@
   "settings.autoPasteHint": "Preme Ctrl+V nell'app da cui arrivi. Le app avviate come amministratore lo bloccano, lì incolla a mano.",
   "settings.pastePlain": "Incolla sempre come testo semplice",
   "settings.closeOnCopy": "Chiudi il popup dopo la copia",
+  "settings.closeAfterDrag": "Chiudi il popup dopo il trascinamento",
+  "settings.closeAfterDragHint": "Trascina una scheda in un'altra finestra: file e immagini come file, il testo come testo.",
   "settings.storeLocation": "Posizione archivio",
   "settings.storeDefault": "Predefinito: %APPDATA%\\Rebuffer",
   "settings.change": "Cambia…",

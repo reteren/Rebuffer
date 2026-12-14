@@ -112,6 +112,8 @@
   "settings.autoPasteHint": "Pressiona Ctrl+V no app de onde você veio. Apps rodando como administrador bloqueiam isso, lá cole à mão.",
   "settings.pastePlain": "Colar como texto simples por predefinição",
   "settings.closeOnCopy": "Fechar a janela emergente após copiar",
+  "settings.closeAfterDrag": "Fechar a janela emergente após arrastar",
+  "settings.closeAfterDragHint": "Arraste um cartão para outra janela: arquivos e imagens vão como arquivos, texto como texto.",
   "settings.storeLocation": "Localização do armazenamento",
   "settings.storeDefault": "Padrão: %APPDATA%\\Rebuffer",
   "settings.change": "Alterar…",

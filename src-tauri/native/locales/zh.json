@@ -112,6 +112,8 @@
   "settings.autoPasteHint": "在你之前所在的程序里按下 Ctrl+V。以管理员身份运行的程序会拦截，那里请手动粘贴。",
   "settings.pastePlain": "默认以纯文本粘贴",
   "settings.closeOnCopy": "复制后关闭弹出窗口",
+  "settings.closeAfterDrag": "拖放后关闭弹出窗口",
+  "settings.closeAfterDragHint": "可以把卡片拖到其他窗口：文件和图片以文件形式，文本以文本形式。",
   "settings.storeLocation": "存储位置",
   "settings.storeDefault": "默认：%APPDATA%\\Rebuffer",
   "settings.change": "更改…",

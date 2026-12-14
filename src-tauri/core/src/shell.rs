@@ -30,7 +30,7 @@ use windows::Win32::System::Com::{
 use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
 use windows::Win32::System::Ole::{
     DoDragDrop, IDropSource, IDropSource_Impl, OleInitialize, OleUninitialize, CF_HDROP,
-    DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE,
+    CF_UNICODETEXT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE,
 };
 use windows::Win32::System::SystemServices::{MK_LBUTTON, MODIFIERKEYS_FLAGS};
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
@@ -678,25 +678,43 @@ fn build_cf_hdrop(paths: &[PathBuf]) -> AppResult<Vec<u8>> {
     Ok(buf)
 }
 
-/// The `IDataObject` handed to `DoDragDrop`. Serves `CF_HDROP` from the
-/// prebuilt buffer; every `GetData` returns a fresh `HGLOBAL` that the drop
-/// target releases with `ReleaseStgMedium`.
+/// Builds the `CF_UNICODETEXT` payload: UTF-16 with a terminating null.
+fn build_cf_unicodetext(text: &str) -> Vec<u8> {
+    text.encode_utf16()
+        .chain(std::iter::once(0))
+        .flat_map(u16::to_le_bytes)
+        .collect()
+}
+
+/// The `IDataObject` handed to `DoDragDrop`. Serves each of its formats
+/// (`CF_HDROP`, `CF_UNICODETEXT`) from a prebuilt buffer; every `GetData`
+/// returns a fresh `HGLOBAL` that the drop target releases with
+/// `ReleaseStgMedium`.
 #[implement(IDataObject)]
 struct DragDataObject {
-    buffer: Vec<u8>,
-    formatetc: FORMATETC,
+    formats: Vec<(FORMATETC, Vec<u8>)>,
+}
+
+impl DragDataObject {
+    fn buffer_for(&self, fmt: &FORMATETC) -> Option<&[u8]> {
+        if fmt.tymed & TYMED_HGLOBAL.0 as u32 == 0 {
+            return None;
+        }
+        self.formats
+            .iter()
+            .find(|(f, _)| f.cfFormat == fmt.cfFormat)
+            .map(|(_, b)| b.as_slice())
+    }
 }
 
 impl IDataObject_Impl for DragDataObject_Impl {
     fn GetData(&self, pformatetcin: *const FORMATETC) -> windows::core::Result<STGMEDIUM> {
-        unsafe {
-            // Sound: pformatetcin points to a FORMATETC owned by the drop target and valid for the duration of the call.
-            let fmt = *pformatetcin;
-            if fmt.cfFormat != CF_HDROP.0 || fmt.tymed & TYMED_HGLOBAL.0 as u32 == 0 {
-                return Err(DV_E_FORMATETC.into());
-            }
-        }
-        let size = self.buffer.len();
+        // Sound: pformatetcin points to a FORMATETC owned by the drop target and valid for the duration of the call.
+        let fmt = unsafe { *pformatetcin };
+        let Some(buffer) = self.buffer_for(&fmt) else {
+            return Err(DV_E_FORMATETC.into());
+        };
+        let size = buffer.len();
         // A fresh global block per call: the caller frees it, so sharing one
         // block across calls would hand out freed memory.
         // Sound: GMEM_MOVEABLE with a non-zero size; the handle is freed by the
@@ -710,7 +728,7 @@ impl IDataObject_Impl for DragDataObject_Impl {
                 let _ = GlobalFree(Some(hglobal));
                 return Err(E_OUTOFMEMORY.into());
             }
-            std::ptr::copy_nonoverlapping(self.buffer.as_ptr(), ptr as *mut u8, size);
+            std::ptr::copy_nonoverlapping(buffer.as_ptr(), ptr as *mut u8, size);
             // Sound: GlobalUnlock releases the lock on the block we locked, so ReleaseStgMedium can free it.
             let _ = GlobalUnlock(hglobal);
         }
@@ -730,14 +748,12 @@ impl IDataObject_Impl for DragDataObject_Impl {
     }
 
     fn QueryGetData(&self, pformatetc: *const FORMATETC) -> HRESULT {
-        unsafe {
-            // Sound: pformatetc is a caller-owned FORMATETC valid for the call.
-            let fmt = *pformatetc;
-            if fmt.cfFormat == CF_HDROP.0 && fmt.tymed & TYMED_HGLOBAL.0 as u32 != 0 {
-                HRESULT(0) // S_OK
-            } else {
-                DV_E_FORMATETC
-            }
+        // Sound: pformatetc is a caller-owned FORMATETC valid for the call.
+        let fmt = unsafe { *pformatetc };
+        if self.buffer_for(&fmt).is_some() {
+            HRESULT(0) // S_OK
+        } else {
+            DV_E_FORMATETC
         }
     }
 
@@ -764,7 +780,7 @@ impl IDataObject_Impl for DragDataObject_Impl {
             return Err(E_NOTIMPL.into());
         }
         Ok(IEnumFORMATETC::from(FormatEnum {
-            items: vec![self.formatetc],
+            items: self.formats.iter().map(|(f, _)| *f).collect(),
             pos: Cell::new(0),
         }))
     }
@@ -871,60 +887,160 @@ impl IDropSource_Impl for DragDropSource_Impl {
     }
 }
 
-/// Phase 5. Resolves the ids to real files, then runs the OLE drag. The drag
+/// What a drag carries. Files, pictures and videos go as files
+/// (`CF_HDROP`), so Explorer, chats and upload boxes take them as attachments;
+/// text, links, code and colors go as `CF_UNICODETEXT`, so a text field drops
+/// the text itself. A mixed selection offers both and the target takes the
+/// one it understands.
+#[derive(Debug, Default, PartialEq)]
+struct DragPayload {
+    files: Vec<PathBuf>,
+    text: Vec<String>,
+}
+
+fn drag_payload(store: &Store, ids: &[i64]) -> AppResult<DragPayload> {
+    if ids.is_empty() {
+        return Err(AppError::Other("no item to drag".into()));
+    }
+    let mut payload = DragPayload::default();
+    for &id in ids {
+        let item = store.get(id)?;
+        match item_text(store, &item) {
+            Some(text) => payload.text.push(text),
+            None => payload.files.extend(resolve_paths(store, &[id])?),
+        }
+    }
+    Ok(payload)
+}
+
+/// The text an item drags as, or `None` when it drags as a file. Text items
+/// carry their whole body in `preview_text`; an `Other` item counts as text
+/// only when it has no file behind it.
+fn item_text(store: &Store, item: &ItemDto) -> Option<String> {
+    match item.kind {
+        Kind::Text => Some(item.preview_text.clone().unwrap_or_else(|| {
+            store
+                .blob_path(item.id)
+                .ok()
+                .and_then(|p| std::fs::read_to_string(p).ok())
+                .unwrap_or_default()
+        })),
+        Kind::Other if store.blob_path(item.id).is_err() && item.ref_path.is_none() => {
+            item.preview_text.clone()
+        }
+        _ => None,
+    }
+}
+
+/// The formats a payload is offered in, as (clipboard format, bytes) pairs.
+fn drag_formats(payload: &DragPayload) -> AppResult<Vec<(u16, Vec<u8>)>> {
+    let mut formats = Vec::new();
+    if !payload.files.is_empty() {
+        formats.push((CF_HDROP.0, build_cf_hdrop(&payload.files)?));
+    }
+    if !payload.text.is_empty() {
+        formats.push((
+            CF_UNICODETEXT.0,
+            build_cf_unicodetext(&payload.text.join("\r\n")),
+        ));
+    }
+    if formats.is_empty() {
+        return Err(AppError::Other("nothing to drag".into()));
+    }
+    Ok(formats)
+}
+
+/// Resolves the ids to files and text, then runs the OLE drag. The drag
 /// itself happens on a dedicated STA thread because `DoDragDrop` blocks until
-/// the user releases the button — on the Tauri command thread that would
-/// freeze the UI for the whole drag.
-pub fn begin_drag(store: &Store, ids: &[i64]) -> AppResult<()> {
-    let paths = resolve_paths(store, ids)?;
+/// the user releases the button, and on the UI thread that would freeze the
+/// window for the whole drag. `on_end` runs on that thread once the drag is
+/// over, with whether anything was dropped.
+pub fn begin_drag(
+    store: &Store,
+    ids: &[i64],
+    on_end: impl FnOnce(bool) + Send + 'static,
+) -> AppResult<()> {
     // Only plain data crosses the thread boundary. A COM interface pointer
     // belongs to the apartment that created it and is not valid in another
     // without marshalling, so both objects are built inside the drag thread
     // after it initializes COM. FORMATETC carries a raw pointer and is not
     // Send either, which is the same reason.
-    let buffer = build_cf_hdrop(&paths)?;
+    let formats = drag_formats(&drag_payload(store, ids)?)?;
     std::thread::Builder::new()
         .name("rebuffer-ole-drag".into())
-        .spawn(move || run_drag(buffer))
+        .spawn(move || on_end(run_drag(formats)))
         .map_err(|e| AppError::Other(format!("could not start the drag thread: {e}")))?;
     Ok(())
 }
 
-fn run_drag(buffer: Vec<u8>) {
+/// Runs the drag to its end; true when a target took the data.
+fn run_drag(formats: Vec<(u16, Vec<u8>)>) -> bool {
     let _ole = match OleScope::init() {
         Ok(ole) => ole,
         Err(e) => {
             tracing::error!("drag: {e}");
-            return;
+            return false;
         }
     };
 
     // Built here, inside the initialized apartment, for the reason above.
-    let formatetc = FORMATETC {
-        cfFormat: CF_HDROP.0,
-        ptd: std::ptr::null_mut(),
-        dwAspect: DVASPECT_CONTENT.0,
-        lindex: -1,
-        tymed: TYMED_HGLOBAL.0 as u32,
-    };
-    let data_object: IDataObject = DragDataObject { buffer, formatetc }.into();
+    let formats = formats
+        .into_iter()
+        .map(|(cf, bytes)| {
+            let formatetc = FORMATETC {
+                cfFormat: cf,
+                ptd: std::ptr::null_mut(),
+                dwAspect: DVASPECT_CONTENT.0,
+                lindex: -1,
+                tymed: TYMED_HGLOBAL.0 as u32,
+            };
+            (formatetc, bytes)
+        })
+        .collect();
+    let data_object: IDataObject = DragDataObject { formats }.into();
     let drop_source: IDropSource = DragDropSource.into();
     let mut effect = DROPEFFECT_NONE;
+    let dropped;
     unsafe {
         // Sound: DoDragDrop blocks and pumps messages until the drag ends; both COM objects are owned by this thread and stay alive for the whole call, and pdweffect points at a writable DROPEFFECT. Only COPY is offered so a target can never move (delete) a blob or a referenced original.
         let hr = DoDragDrop(&data_object, &drop_source, DROPEFFECT_COPY, &mut effect);
         if hr.is_err() {
             tracing::warn!("drag ended with an error: {hr}");
         }
+        dropped = hr == DRAGDROP_S_DROP && effect != DROPEFFECT_NONE;
     }
     tracing::info!("drag finished, effect: {}", effect.0);
     // Release the COM objects while COM is still initialized on this thread.
     drop(data_object);
     drop(drop_source);
+    dropped
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn text_drags_as_unicode_text_and_files_as_hdrop() {
+        let payload = super::DragPayload {
+            files: vec![std::path::PathBuf::from(r"C:\a.png")],
+            text: vec!["héllo".into(), "two".into()],
+        };
+        let formats = super::drag_formats(&payload).unwrap();
+        assert_eq!(formats.len(), 2);
+        assert_eq!(formats[0].0, windows::Win32::System::Ole::CF_HDROP.0);
+        let (cf, bytes) = &formats[1];
+        assert_eq!(*cf, windows::Win32::System::Ole::CF_UNICODETEXT.0);
+        let units: Vec<u16> = bytes
+            .chunks_exact(2)
+            .map(|c| u16::from_le_bytes([c[0], c[1]]))
+            .collect();
+        assert_eq!(units.last(), Some(&0), "null-terminated");
+        assert_eq!(
+            String::from_utf16(&units[..units.len() - 1]).unwrap(),
+            "héllo\r\ntwo"
+        );
+        assert!(super::drag_formats(&super::DragPayload::default()).is_err());
+    }
+
     /// The folder used to be wiped whole on first use, which took a screenshot
     /// the user had opened from history out from under them on the next launch.
     /// It now expires by age instead, so both halves are worth pinning: a fresh

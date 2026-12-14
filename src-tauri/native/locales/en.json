@@ -112,6 +112,8 @@
   "settings.autoPasteHint": "Presses Ctrl+V in the app you came from. Apps running as administrator block this, so paste there by hand.",
   "settings.pastePlain": "Paste as plain text by default",
   "settings.closeOnCopy": "Close the popup after copying",
+  "settings.closeAfterDrag": "Close the popup after dragging",
+  "settings.closeAfterDragHint": "Drag any card into another window: files and pictures go as files, text as text.",
   "settings.storeLocation": "Store location",
   "settings.storeDefault": "Default: %APPDATA%\\Rebuffer",
   "settings.change": "Change…",

@@ -112,6 +112,8 @@
   "settings.autoPasteHint": "直前のアプリで Ctrl+V を押します。管理者として実行中のアプリでは使えないので、手動で貼り付けてください。",
   "settings.pastePlain": "既定でプレーンテキストとして貼り付け",
   "settings.closeOnCopy": "コピー後にポップアップを閉じる",
+  "settings.closeAfterDrag": "ドラッグ後にポップアップを閉じる",
+  "settings.closeAfterDragHint": "カードを別のウィンドウへドラッグできます。ファイルと画像はファイルとして、テキストはテキストとして渡されます。",
   "settings.storeLocation": "保存場所",
   "settings.storeDefault": "既定: %APPDATA%\\Rebuffer",
   "settings.change": "変更…",

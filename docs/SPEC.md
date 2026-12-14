@@ -305,6 +305,7 @@ Stored as `settings.json` next to the database, hot-reloaded on change, validate
     "autoPaste": false,
     "pasteAsPlainText": false,
     "closeOnCopy": true,
+    "closeAfterDrag": false,      // hide the popup after a card dragged out of it is dropped
     "launchOnStartup": true,
     "silentStart": true,
     "captureEnabled": true,

@@ -11,7 +11,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use rebuffer_core::api::Core;
 use rebuffer_core::model::{Filter, ItemDto, Kind, Sort, StorageWarning, SubKind};
@@ -237,6 +237,12 @@ struct Popup {
     ctrl_down: Cell<bool>,
     /// A column check for a resize is already queued.
     resize_queued: Cell<bool>,
+    /// A card is being dragged out. The drop target may take the foreground,
+    /// and that is not the user leaving.
+    drag_active: Cell<bool>,
+    /// When the last drag out ended: a target that activates itself just
+    /// after the drop is still part of the drag.
+    drag_ended: Cell<Option<Instant>>,
     animation: slint::Timer,
     autoscroll: crate::autoscroll::Autoscroll,
 }
@@ -290,6 +296,8 @@ pub fn init(core: Rc<Core>) -> Result<(), slint::PlatformError> {
         reload_queued: Cell::new(false),
         ctrl_down: Cell::new(false),
         resize_queued: Cell::new(false),
+        drag_active: Cell::new(false),
+        drag_ended: Cell::new(None),
         animation: slint::Timer::default(),
         autoscroll,
     });
@@ -346,7 +354,14 @@ fn wire_callbacks(ui: &PopupWindow) {
     ui.on_card_drag(|id| {
         with(|p| {
             let ids = p.ids_for(i64::from(id));
-            if let Err(e) = rebuffer_core::shell::begin_drag(&p.core.store, &ids) {
+            p.drag_active.set(true);
+            let started = rebuffer_core::shell::begin_drag(&p.core.store, &ids, |dropped| {
+                let _ = slint::invoke_from_event_loop(move || {
+                    with(|p| p.drag_finished(dropped));
+                });
+            });
+            if let Err(e) = started {
+                p.drag_active.set(false);
                 p.show_error(&e.to_string());
             }
         });
@@ -687,6 +702,28 @@ impl Popup {
         }
     }
 
+    /// A drag out of a card is over. The popup stays open unless the user
+    /// asked for it to close after a drop (`behavior.closeAfterDrag`).
+    fn drag_finished(&self, dropped: bool) {
+        self.drag_active.set(false);
+        self.drag_ended.set(Some(Instant::now()));
+        if dropped && self.core.settings.get().behavior.close_after_drag {
+            // The target has the data and, usually, the focus: leave it there.
+            self.hide(false);
+        }
+    }
+
+    /// Whether focus moving away now is part of a drag out rather than the
+    /// user dismissing the popup.
+    fn in_drag(&self) -> bool {
+        const AFTER_DROP: Duration = Duration::from_millis(800);
+        self.drag_active.get()
+            || self
+                .drag_ended
+                .get()
+                .is_some_and(|t| t.elapsed() < AFTER_DROP)
+    }
+
     /// Winit reports focus loss during the show handover as well as when the
     /// user clicks elsewhere. Only the second is a dismissal, and the
     /// difference is visible afterwards: who holds the foreground now.
@@ -707,6 +744,10 @@ impl Popup {
             GetWindowThreadProcessId(foreground, Some(&mut pid));
         }
         if pid == std::process::id() {
+            return;
+        }
+        if self.in_drag() {
+            tracing::info!("focus moved to process {pid} during a drag; popup stays");
             return;
         }
         tracing::info!("popup dismissed: focus moved to process {pid}");

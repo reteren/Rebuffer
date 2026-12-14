@@ -677,6 +677,7 @@ fn data(s: &Settings) -> SettingsData {
         auto_paste: s.behavior.auto_paste,
         paste_plain: s.behavior.paste_as_plain_text,
         close_on_copy: s.behavior.close_on_copy,
+        close_after_drag: s.behavior.close_after_drag,
         store_path: s.storage.path.clone().into(),
         retention_days: s.storage.retention_days.to_string().into(),
         temp_days: s.storage.temp_files_days.to_string().into(),

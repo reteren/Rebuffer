@@ -92,6 +92,9 @@ pub struct BehaviorSettings {
     pub auto_paste: bool,
     pub paste_as_plain_text: bool,
     pub close_on_copy: bool,
+    /// Hide the popup once a card dragged out of it has been dropped. Off by
+    /// default: the popup stays, so several cards can be dragged in a row.
+    pub close_after_drag: bool,
     pub launch_on_startup: bool,
     pub silent_start: bool,
     pub capture_enabled: bool,
@@ -206,6 +209,7 @@ impl Default for BehaviorSettings {
             auto_paste: false,
             paste_as_plain_text: false,
             close_on_copy: true,
+            close_after_drag: false,
             launch_on_startup: true,
             silent_start: true,
             capture_enabled: true,
@@ -391,6 +395,7 @@ fn sanitize_json(v: &mut Value) {
             "autoPaste",
             "pasteAsPlainText",
             "closeOnCopy",
+            "closeAfterDrag",
             "launchOnStartup",
             "silentStart",
             "captureEnabled",
@@ -1212,6 +1217,15 @@ mod tests {
             let v = sanitized(json!({ "appearance": { "accent": hex } }));
             assert_eq!(as_settings(v).appearance.accent, hex);
         }
+    }
+
+    #[test]
+    fn close_after_drag_is_off_by_default_and_survives_a_bad_type() {
+        assert!(!Settings::default().behavior.close_after_drag);
+        let v = sanitized(json!({ "behavior": { "closeAfterDrag": true } }));
+        assert!(as_settings(v).behavior.close_after_drag);
+        let v = sanitized(json!({ "behavior": { "closeAfterDrag": "yes" } }));
+        assert!(!as_settings(v).behavior.close_after_drag);
     }
 
     #[test]

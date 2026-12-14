@@ -112,6 +112,8 @@
   "settings.autoPasteHint": "Drückt Strg+V in der App, aus der Sie kamen. Apps mit Administratorrechten blockieren das, dort bitte selbst einfügen.",
   "settings.pastePlain": "Standardmäßig als einfachen Text einfügen",
   "settings.closeOnCopy": "Popup nach dem Kopieren schließen",
+  "settings.closeAfterDrag": "Popup nach dem Ziehen schließen",
+  "settings.closeAfterDragHint": "Karten lassen sich in andere Fenster ziehen: Dateien und Bilder als Dateien, Text als Text.",
   "settings.storeLocation": "Speicherort",
   "settings.storeDefault": "Standard: %APPDATA%\\Rebuffer",
   "settings.change": "Ändern…",
