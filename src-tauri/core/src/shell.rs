@@ -950,31 +950,23 @@ fn drag_formats(payload: &DragPayload) -> AppResult<Vec<(u16, Vec<u8>)>> {
     Ok(formats)
 }
 
-/// Resolves the ids to files and text, then runs the OLE drag. The drag
-/// itself happens on a dedicated STA thread because `DoDragDrop` blocks until
-/// the user releases the button, and on the UI thread that would freeze the
-/// window for the whole drag. `on_end` runs on that thread once the drag is
-/// over, with whether anything was dropped.
-pub fn begin_drag(
-    store: &Store,
-    ids: &[i64],
-    on_end: impl FnOnce(bool) + Send + 'static,
-) -> AppResult<()> {
-    // Only plain data crosses the thread boundary. A COM interface pointer
-    // belongs to the apartment that created it and is not valid in another
-    // without marshalling, so both objects are built inside the drag thread
-    // after it initializes COM. FORMATETC carries a raw pointer and is not
-    // Send either, which is the same reason.
-    let formats = drag_formats(&drag_payload(store, ids)?)?;
-    std::thread::Builder::new()
-        .name("rebuffer-ole-drag".into())
-        .spawn(move || on_end(run_drag(formats)))
-        .map_err(|e| AppError::Other(format!("could not start the drag thread: {e}")))?;
-    Ok(())
+/// One drag out, resolved to plain bytes per clipboard format.
+pub struct DragData(Vec<(u16, Vec<u8>)>);
+
+/// Resolves the ids to files and text for a drag out.
+pub fn prepare_drag(store: &Store, ids: &[i64]) -> AppResult<DragData> {
+    Ok(DragData(drag_formats(&drag_payload(store, ids)?)?))
 }
 
-/// Runs the drag to its end; true when a target took the data.
-fn run_drag(formats: Vec<(u16, Vec<u8>)>) -> bool {
+/// Runs the OLE drag and returns whether a target took the data.
+///
+/// Must run on the thread whose window got the mouse press: the UI thread.
+/// OLE follows the mouse through that thread's capture and input queue, and
+/// on any other thread the drag never sees the cursor move or the button come
+/// up, so it hangs until the process exits (it did, from a worker thread).
+/// Blocks until the drop or the cancel; OLE pumps messages meanwhile.
+pub fn run_drag(data: DragData) -> bool {
+    let formats = data.0;
     let _ole = match OleScope::init() {
         Ok(ole) => ole,
         Err(e) => {
@@ -983,7 +975,7 @@ fn run_drag(formats: Vec<(u16, Vec<u8>)>) -> bool {
         }
     };
 
-    // Built here, inside the initialized apartment, for the reason above.
+    // FORMATETC carries a raw pointer and is not Send, so it is built here.
     let formats = formats
         .into_iter()
         .map(|(cf, bytes)| {

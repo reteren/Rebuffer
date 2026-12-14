@@ -352,18 +352,29 @@ fn wire_callbacks(ui: &PopupWindow) {
         with(|p| p.open_menu(i64::from(id)));
     });
     ui.on_card_drag(|id| {
-        with(|p| {
+        let data = with(|p| {
             let ids = p.ids_for(i64::from(id));
-            p.drag_active.set(true);
-            let started = rebuffer_core::shell::begin_drag(&p.core.store, &ids, |dropped| {
-                let _ = slint::invoke_from_event_loop(move || {
-                    with(|p| p.drag_finished(dropped));
-                });
-            });
-            if let Err(e) = started {
-                p.drag_active.set(false);
-                p.show_error(&e.to_string());
+            match rebuffer_core::shell::prepare_drag(&p.core.store, &ids) {
+                Ok(data) => {
+                    p.drag_active.set(true);
+                    Some(data)
+                }
+                Err(e) => {
+                    p.show_error(&e.to_string());
+                    None
+                }
             }
+        })
+        .flatten();
+        let Some(data) = data else {
+            return;
+        };
+        // On this (the UI) thread, as OLE requires, but once Slint has
+        // finished with the pointer move that started it. The drag blocks
+        // here until the drop; OLE pumps messages meanwhile.
+        slint::Timer::single_shot(Duration::ZERO, move || {
+            let dropped = rebuffer_core::shell::run_drag(data);
+            with(|p| p.drag_finished(dropped));
         });
     });
     ui.on_menu_action(|action| {
@@ -707,9 +718,36 @@ impl Popup {
     fn drag_finished(&self, dropped: bool) {
         self.drag_active.set(false);
         self.drag_ended.set(Some(Instant::now()));
+        self.release_pointer();
         if dropped && self.core.settings.get().behavior.close_after_drag {
             // The target has the data and, usually, the focus: leave it there.
             self.hide(false);
+        }
+    }
+
+    /// OLE consumed the button release that ended the drag, so Slint still
+    /// thinks the card is held. Tell it the button came up where the cursor
+    /// is now, and that the pointer left if it is outside the window.
+    fn release_pointer(&self) {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let window = self.ui.window();
+        let Ok(cursor) = placement::cursor_point() else {
+            return;
+        };
+        let origin = window.position();
+        let size = window.size();
+        let inside = cursor.x >= origin.x
+            && cursor.y >= origin.y
+            && cursor.x < origin.x + size.width as i32
+            && cursor.y < origin.y + size.height as i32;
+        let position = slint::PhysicalPosition::new(cursor.x - origin.x, cursor.y - origin.y)
+            .to_logical(window.scale_factor());
+        window.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Left,
+        });
+        if !inside {
+            window.dispatch_event(WindowEvent::PointerExited);
         }
     }
 
