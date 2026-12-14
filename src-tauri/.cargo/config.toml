@@ -1,0 +1,6 @@
+# Link the MSVC C runtime statically. Without this rebuffer.exe imports
+# VCRUNTIME140.dll, which a clean Windows does not have and the installer does
+# not ship, so the app would not start there. The Universal CRT
+# (api-ms-win-crt-*) is part of Windows 10 and later either way.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
