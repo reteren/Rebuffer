@@ -958,6 +958,16 @@ pub fn prepare_drag(store: &Store, ids: &[i64]) -> AppResult<DragData> {
     Ok(DragData(drag_formats(&drag_payload(store, ids)?)?))
 }
 
+fn formatetc(cf: u16) -> FORMATETC {
+    FORMATETC {
+        cfFormat: cf,
+        ptd: std::ptr::null_mut(),
+        dwAspect: DVASPECT_CONTENT.0,
+        lindex: -1,
+        tymed: TYMED_HGLOBAL.0 as u32,
+    }
+}
+
 /// Runs the OLE drag and returns whether a target took the data.
 ///
 /// Must run on the thread whose window got the mouse press: the UI thread.
@@ -978,16 +988,7 @@ pub fn run_drag(data: DragData) -> bool {
     // FORMATETC carries a raw pointer and is not Send, so it is built here.
     let formats = formats
         .into_iter()
-        .map(|(cf, bytes)| {
-            let formatetc = FORMATETC {
-                cfFormat: cf,
-                ptd: std::ptr::null_mut(),
-                dwAspect: DVASPECT_CONTENT.0,
-                lindex: -1,
-                tymed: TYMED_HGLOBAL.0 as u32,
-            };
-            (formatetc, bytes)
-        })
+        .map(|(cf, bytes)| (formatetc(cf), bytes))
         .collect();
     let data_object: IDataObject = DragDataObject { formats }.into();
     let drop_source: IDropSource = DragDropSource.into();
@@ -1010,6 +1011,54 @@ pub fn run_drag(data: DragData) -> bool {
 
 #[cfg(test)]
 mod tests {
+    /// The data object as a drop target in another process sees it: through
+    /// the COM interface, asking for text the way edit controls and Chromium do.
+    #[test]
+    fn a_drop_target_can_read_the_text_through_com() {
+        use windows::Win32::System::Com::{
+            IDataObject, DVASPECT_CONTENT, FORMATETC, TYMED_HGLOBAL,
+        };
+        use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
+        use windows::Win32::System::Ole::{ReleaseStgMedium, CF_HDROP, CF_UNICODETEXT};
+
+        let _ole = super::OleScope::init().unwrap();
+        let formats = super::drag_formats(&super::DragPayload {
+            files: vec![],
+            text: vec!["drop me".into()],
+        })
+        .unwrap();
+        let formats = formats
+            .into_iter()
+            .map(|(cf, b)| (super::formatetc(cf), b))
+            .collect();
+        let obj: IDataObject = super::DragDataObject { formats }.into();
+        let ask = |cf: u16| FORMATETC {
+            cfFormat: cf,
+            ptd: std::ptr::null_mut(),
+            dwAspect: DVASPECT_CONTENT.0,
+            lindex: -1,
+            tymed: TYMED_HGLOBAL.0 as u32,
+        };
+        unsafe {
+            assert!(obj.QueryGetData(&ask(CF_UNICODETEXT.0)).is_ok());
+            assert!(obj.QueryGetData(&ask(CF_HDROP.0)).is_err());
+            let mut medium = obj.GetData(&ask(CF_UNICODETEXT.0)).unwrap();
+            let h = medium.u.hGlobal;
+            let len = GlobalSize(h) / 2;
+            let ptr = GlobalLock(h) as *const u16;
+            let units = std::slice::from_raw_parts(ptr, len);
+            let text = String::from_utf16(&units[..units.len() - 1]).unwrap();
+            let _ = GlobalUnlock(h);
+            ReleaseStgMedium(&mut medium);
+            assert_eq!(text, "drop me");
+            let mut e = obj.EnumFormatEtc(1).unwrap(); // DATADIR_GET
+            let mut got = [FORMATETC::default()];
+            let mut n = 0;
+            let _ = e.Next(&mut got, Some(&mut n));
+            assert_eq!((n, got[0].cfFormat), (1, CF_UNICODETEXT.0));
+        }
+    }
+
     #[test]
     fn text_drags_as_unicode_text_and_files_as_hdrop() {
         let payload = super::DragPayload {
