@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 
 use rebuffer_core::api::Core;
 use rebuffer_core::model::{Filter, ItemDto, Kind, Sort, StorageWarning, SubKind};
+use rebuffer_core::shell::DragEnd;
 use rebuffer_core::{paste, placement};
 use slint::winit_030::{winit, EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Model, ModelNotify, ModelRc, ModelTracker, SharedString, VecModel};
@@ -357,7 +358,7 @@ fn wire_callbacks(ui: &PopupWindow) {
             match rebuffer_core::shell::prepare_drag(&p.core.store, &ids) {
                 Ok(data) => {
                     p.drag_active.set(true);
-                    Some(data)
+                    Some((data, ids))
                 }
                 Err(e) => {
                     p.show_error(&e.to_string());
@@ -366,15 +367,16 @@ fn wire_callbacks(ui: &PopupWindow) {
             }
         })
         .flatten();
-        let Some(data) = data else {
+        let Some((data, ids)) = data else {
             return;
         };
+        let text_only = data.is_text_only();
         // On this (the UI) thread, as OLE requires, but once Slint has
         // finished with the pointer move that started it. The drag blocks
         // here until the drop; OLE pumps messages meanwhile.
         slint::Timer::single_shot(Duration::ZERO, move || {
-            let dropped = rebuffer_core::shell::run_drag(data);
-            with(|p| p.drag_finished(dropped));
+            let end = rebuffer_core::shell::run_drag(data);
+            with(|p| p.drag_finished(end, &ids, text_only));
         });
     });
     ui.on_menu_action(|action| {
@@ -715,11 +717,40 @@ impl Popup {
 
     /// A drag out of a card is over. The popup stays open unless the user
     /// asked for it to close after a drop (`behavior.closeAfterDrag`).
-    fn drag_finished(&self, dropped: bool) {
+    fn drag_finished(&self, end: DragEnd, ids: &[i64], text_only: bool) {
         self.drag_active.set(false);
         self.drag_ended.set(Some(Instant::now()));
         self.release_pointer();
-        if dropped && self.core.settings.get().behavior.close_after_drag {
+        match end {
+            DragEnd::Dropped => self.after_drop(),
+            // Web pages (Chromium) refuse text dropped from outside the
+            // browser. The user let go over the field they wanted it in, so
+            // paste it there: the text onto the clipboard, then a click and
+            // Ctrl+V where the cursor is, off this thread for the waits.
+            DragEnd::Refused if text_only => {
+                let plain = self.core.settings.get().behavior.paste_as_plain_text;
+                if let Err(e) = self.core.copy_items(ids, plain) {
+                    self.show_error(&e.to_string());
+                    return;
+                }
+                std::thread::spawn(|| {
+                    if paste::paste_at_cursor() {
+                        let _ = slint::invoke_from_event_loop(|| {
+                            with(|p| {
+                                p.drag_ended.set(Some(Instant::now()));
+                                p.after_drop();
+                            });
+                        });
+                    }
+                });
+            }
+            DragEnd::Refused | DragEnd::Cancelled => {}
+        }
+    }
+
+    /// The dragged content landed somewhere: close if the user asked for that.
+    fn after_drop(&self) {
+        if self.core.settings.get().behavior.close_after_drag {
             // The target has the data and, usually, the focus: leave it there.
             self.hide(false);
         }

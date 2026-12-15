@@ -144,6 +144,96 @@ pub fn send_paste() -> AppResult<()> {
     Ok(())
 }
 
+/// Pastes into whatever is under the mouse cursor: a click where the cursor
+/// is (which puts the caret in the text field there and brings its window
+/// forward), then Ctrl+V. For a text drag that its target refused: the user
+/// let go over that field, so this finishes what the drop could not.
+///
+/// The clipboard must already hold the text. Refuses this process's own
+/// windows and the shell's (desktop, taskbar), where a click means something
+/// else entirely. Returns whether the paste was sent.
+pub fn paste_at_cursor() -> bool {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        INPUT_MOUSE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEINPUT,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetAncestor, GetClassNameW, GetCursorPos, WindowFromPoint, GA_ROOT,
+    };
+
+    let mut pt = POINT::default();
+    // FFI: a valid out-parameter.
+    if unsafe { GetCursorPos(&mut pt) }.is_err() {
+        return false;
+    }
+    // FFI: plain point in, window handle (or null) out.
+    let under = unsafe { WindowFromPoint(pt) };
+    if under.is_invalid() {
+        return false;
+    }
+    // FFI: a live window handle; null result checked.
+    let root = unsafe { GetAncestor(under, GA_ROOT) };
+    if root.is_invalid() {
+        return false;
+    }
+    let mut pid = 0u32;
+    // FFI: a live window handle and a valid out-parameter.
+    unsafe { GetWindowThreadProcessId(root, Some(&mut pid)) };
+    if pid == 0 || pid == std::process::id() {
+        return false;
+    }
+    let mut class = [0u16; 64];
+    // FFI: a live window handle and a writable buffer.
+    let len = unsafe { GetClassNameW(root, &mut class) };
+    let class = String::from_utf16_lossy(&class[..len.max(0) as usize]);
+    if matches!(
+        class.as_str(),
+        "Shell_TrayWnd" | "Shell_SecondaryTrayWnd" | "Progman" | "WorkerW"
+    ) {
+        tracing::info!("drop paste: not into the shell ({class})");
+        return false;
+    }
+    if target_more_elevated(root) == Some(true) {
+        tracing::warn!("drop paste: the target runs elevated and we do not");
+        return false;
+    }
+
+    let mouse = |flags| INPUT {
+        r#type: INPUT_MOUSE,
+        Anonymous: INPUT_0 {
+            mi: MOUSEINPUT {
+                dx: 0,
+                dy: 0,
+                mouseData: 0,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: 0,
+            },
+        },
+    };
+    // No MOUSEEVENTF_MOVE: the click lands where the cursor already is.
+    let click = [mouse(MOUSEEVENTF_LEFTDOWN), mouse(MOUSEEVENTF_LEFTUP)];
+    // FFI: `click` owns the INPUT structs for the duration of the call.
+    unsafe { SendInput(&click, std::mem::size_of::<INPUT>() as i32) };
+    // Let the click focus the field before the keystroke arrives.
+    std::thread::sleep(Duration::from_millis(120));
+
+    // FFI: no arguments; compared against the window we clicked.
+    let foreground = unsafe { GetForegroundWindow() };
+    if foreground.is_invalid() || unsafe { GetAncestor(foreground, GA_ROOT) } != root {
+        tracing::warn!("drop paste: the clicked window did not take the focus; not pasting");
+        return false;
+    }
+    let events = build_paste_events(ModsHeld::default());
+    // FFI: `events` owns the INPUT structs for the duration of the call.
+    let sent = unsafe { SendInput(&events, std::mem::size_of::<INPUT>() as i32) };
+    tracing::info!(
+        "drop paste into {class}: {}",
+        if sent > 0 { "sent" } else { "blocked" }
+    );
+    sent > 0
+}
+
 /// Which of the chord's modifiers the user is still physically holding.
 /// These would otherwise ride along with the injected Ctrl+V, turning it into
 /// e.g. Alt+Ctrl+V (which Word maps to Paste Special) or Win+Ctrl+V.

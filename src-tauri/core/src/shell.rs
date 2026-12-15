@@ -693,17 +693,58 @@ fn build_cf_unicodetext(text: &str) -> Vec<u8> {
 #[implement(IDataObject)]
 struct DragDataObject {
     formats: Vec<(FORMATETC, Vec<u8>)>,
+    /// Formats a drop target asked for, logged once each per drag: the record
+    /// of what a target that refuses the drop was looking for.
+    asked: std::cell::RefCell<Vec<u16>>,
 }
 
 impl DragDataObject {
-    fn buffer_for(&self, fmt: &FORMATETC) -> Option<&[u8]> {
-        if fmt.tymed & TYMED_HGLOBAL.0 as u32 == 0 {
-            return None;
+    fn new(formats: Vec<(FORMATETC, Vec<u8>)>) -> Self {
+        DragDataObject {
+            formats,
+            asked: std::cell::RefCell::new(Vec::new()),
         }
-        self.formats
-            .iter()
-            .find(|(f, _)| f.cfFormat == fmt.cfFormat)
-            .map(|(_, b)| b.as_slice())
+    }
+
+    fn buffer_for(&self, fmt: &FORMATETC) -> Option<&[u8]> {
+        let found = (fmt.tymed & TYMED_HGLOBAL.0 as u32 != 0)
+            .then(|| {
+                self.formats
+                    .iter()
+                    .find(|(f, _)| f.cfFormat == fmt.cfFormat)
+                    .map(|(_, b)| b.as_slice())
+            })
+            .flatten();
+        if !self.asked.borrow().contains(&fmt.cfFormat) {
+            self.asked.borrow_mut().push(fmt.cfFormat);
+            tracing::info!(
+                "drag: target asked for {} (tymed {}, aspect {}, lindex {}): {}",
+                format_name(fmt.cfFormat),
+                fmt.tymed,
+                fmt.dwAspect,
+                fmt.lindex,
+                if found.is_some() {
+                    "served"
+                } else {
+                    "not offered"
+                }
+            );
+        }
+        found
+    }
+}
+
+/// A clipboard format's name for the log: registered formats by name, the
+/// predefined ones by number.
+fn format_name(cf: u16) -> String {
+    use windows::Win32::System::DataExchange::GetClipboardFormatNameW;
+    let mut buf = [0u16; 128];
+    // FFI: a valid, writable buffer; predefined formats just return 0.
+    let len = unsafe { GetClipboardFormatNameW(u32::from(cf), &mut buf) };
+    if len > 0 {
+        String::from_utf16_lossy(&buf[..len as usize])
+    } else {
+        format!("CF {cf}")
     }
 }
 
@@ -953,6 +994,24 @@ fn drag_formats(payload: &DragPayload) -> AppResult<Vec<(u16, Vec<u8>)>> {
 /// One drag out, resolved to plain bytes per clipboard format.
 pub struct DragData(Vec<(u16, Vec<u8>)>);
 
+impl DragData {
+    /// Text only, no files: a drag that can fall back to a paste.
+    pub fn is_text_only(&self) -> bool {
+        self.0.iter().all(|(cf, _)| *cf == CF_UNICODETEXT.0)
+    }
+}
+
+/// How a drag out ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DragEnd {
+    /// A target took the data.
+    Dropped,
+    /// Released over a window that refused it (or over no target at all).
+    Refused,
+    /// Escape, or the drag otherwise called off.
+    Cancelled,
+}
+
 /// Resolves the ids to files and text for a drag out.
 pub fn prepare_drag(store: &Store, ids: &[i64]) -> AppResult<DragData> {
     Ok(DragData(drag_formats(&drag_payload(store, ids)?)?))
@@ -968,20 +1027,20 @@ fn formatetc(cf: u16) -> FORMATETC {
     }
 }
 
-/// Runs the OLE drag and returns whether a target took the data.
+/// Runs the OLE drag and returns how it ended.
 ///
 /// Must run on the thread whose window got the mouse press: the UI thread.
 /// OLE follows the mouse through that thread's capture and input queue, and
 /// on any other thread the drag never sees the cursor move or the button come
 /// up, so it hangs until the process exits (it did, from a worker thread).
 /// Blocks until the drop or the cancel; OLE pumps messages meanwhile.
-pub fn run_drag(data: DragData) -> bool {
+pub fn run_drag(data: DragData) -> DragEnd {
     let formats = data.0;
     let _ole = match OleScope::init() {
         Ok(ole) => ole,
         Err(e) => {
             tracing::error!("drag: {e}");
-            return false;
+            return DragEnd::Cancelled;
         }
     };
 
@@ -990,23 +1049,29 @@ pub fn run_drag(data: DragData) -> bool {
         .into_iter()
         .map(|(cf, bytes)| (formatetc(cf), bytes))
         .collect();
-    let data_object: IDataObject = DragDataObject { formats }.into();
+    let data_object: IDataObject = DragDataObject::new(formats).into();
     let drop_source: IDropSource = DragDropSource.into();
     let mut effect = DROPEFFECT_NONE;
-    let dropped;
+    let end;
     unsafe {
         // Sound: DoDragDrop blocks and pumps messages until the drag ends; both COM objects are owned by this thread and stay alive for the whole call, and pdweffect points at a writable DROPEFFECT. Only COPY is offered so a target can never move (delete) a blob or a referenced original.
         let hr = DoDragDrop(&data_object, &drop_source, DROPEFFECT_COPY, &mut effect);
         if hr.is_err() {
             tracing::warn!("drag ended with an error: {hr}");
         }
-        dropped = hr == DRAGDROP_S_DROP && effect != DROPEFFECT_NONE;
+        end = if hr != DRAGDROP_S_DROP {
+            DragEnd::Cancelled
+        } else if effect == DROPEFFECT_NONE {
+            DragEnd::Refused
+        } else {
+            DragEnd::Dropped
+        };
     }
     tracing::info!("drag finished, effect: {}", effect.0);
     // Release the COM objects while COM is still initialized on this thread.
     drop(data_object);
     drop(drop_source);
-    dropped
+    end
 }
 
 #[cfg(test)]
@@ -1031,7 +1096,7 @@ mod tests {
             .into_iter()
             .map(|(cf, b)| (super::formatetc(cf), b))
             .collect();
-        let obj: IDataObject = super::DragDataObject { formats }.into();
+        let obj: IDataObject = super::DragDataObject::new(formats).into();
         let ask = |cf: u16| FORMATETC {
             cfFormat: cf,
             ptd: std::ptr::null_mut(),
