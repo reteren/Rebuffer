@@ -1051,7 +1051,7 @@ mod tests {
             let _ = GlobalUnlock(h);
             ReleaseStgMedium(&mut medium);
             assert_eq!(text, "drop me");
-            let mut e = obj.EnumFormatEtc(1).unwrap(); // DATADIR_GET
+            let e = obj.EnumFormatEtc(1).unwrap(); // DATADIR_GET
             let mut got = [FORMATETC::default()];
             let mut n = 0;
             let _ = e.Next(&mut got, Some(&mut n));
