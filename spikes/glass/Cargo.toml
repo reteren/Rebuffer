@@ -1,0 +1,11 @@
+[package]
+name = "glass"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Can a Slint window show the acrylic backdrop through itself? Two windows:
+# an opaque striped one, and a translucent one over it with the system
+# backdrop. `glass <software|femtovg|skia> <out.png>`.
+[dependencies]
+slint = { version = "1.18.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "renderer-femtovg", "renderer-skia", "unstable-winit-030"] }

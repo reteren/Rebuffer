@@ -21,19 +21,14 @@ env:
 # not in a signing step, because nobody here holds a code-signing certificate.
 
 jobs:
-  # Fast feedback job: a typo or lint error surfaces in ~2 minutes instead of
-  # after a full Tauri release compile.
+  # Fast feedback job: a typo or lint error surfaces before a full release
+  # compile.
   checks:
     name: Checks
     runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Node 20
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 20
-          cache: npm
       - name: Set up stable Rust
         uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772 # v1 tag commit 2026-08-05
         with:
@@ -43,33 +38,25 @@ jobs:
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: src-tauri
-      - name: Install npm dependencies
-        run: npm ci
       - name: Format
-        run: cargo fmt --check
+        run: cargo fmt --all --check
         working-directory: src-tauri
       - name: Clippy
-        run: cargo clippy -- -D warnings
+        run: cargo clippy --all-targets -- -D warnings
         working-directory: src-tauri
       - name: Test
         run: cargo test
         working-directory: src-tauri
-      - name: TypeScript
-        run: npx tsc --noEmit
-      - name: svelte-check
-        run: npm run check
 
+  # Since 1.2.1 Rebuffer is the native build (src-tauri/native): no WebView2,
+  # packaged with the same NSIS template the WebView installers used
+  # (tools/build_native_installer.py), so it upgrades those installs in place.
   build:
-    name: Build installer
+    name: Build native installer
     runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Node 20
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 20
-          cache: npm
       - name: Set up stable Rust
         uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772 # v1 tag commit 2026-08-05
         with:
@@ -78,23 +65,27 @@ jobs:
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: src-tauri
-      - name: Install npm dependencies
-        run: npm ci
-      - name: Format
-        run: cargo fmt --check
+      - name: Build the native app
+        run: cargo build --release -p rebuffer
         working-directory: src-tauri
-      - name: Clippy
-        run: cargo clippy -- -D warnings
-        working-directory: src-tauri
-      - name: Test
-        run: cargo test
-        working-directory: src-tauri
-      - name: TypeScript
-        run: npx tsc --noEmit
-      - name: svelte-check
-        run: npm run check
-      - name: Tauri build (release)
-        run: npm run tauri build
+      - name: Install NSIS if the runner lacks it
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+      - name: Fetch the NSIS plugin the Tauri template uses
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "nsis-plugins"
+          gh release download nsis_tauri_utils-v0.5.3 -R tauri-apps/nsis-tauri-utils -p nsis_tauri_utils.dll -D $dir
+          # The exact file the Tauri CLI 2.11.4 ships; anything else is refused.
+          $hash = (Get-FileHash (Join-Path $dir "nsis_tauri_utils.dll") -Algorithm SHA256).Hash
+          if ($hash -ne "5BA143B5DB4A87D32D6E7802E033330AAE56CBCEABE0D1E3BA41948385AD4709") { throw "nsis_tauri_utils.dll hash mismatch: $hash" }
+          "NSIS_PLUGIN_DIR=$dir" >> $env:GITHUB_ENV
+          "NSIS_DIR=${env:ProgramFiles(x86)}\NSIS" >> $env:GITHUB_ENV
+      - name: Build the installer
+        run: python tools/build_native_installer.py --skip-build
       - name: Upload NSIS installer
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

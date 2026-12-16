@@ -6,7 +6,7 @@
 # data so the numbers compare.
 [workspace]
 resolver = "2"
-members = ["common", "slint-popup", "gpui-popup"]
+members = ["common", "slint-popup", "gpui-popup", "glass"]
 
 [profile.release]
 opt-level = "s"
